@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+.idea/
+# Private: never share or upload these two
+release.keystore
+keystore.properties
+_old/
+keystore-password.txt

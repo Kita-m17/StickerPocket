@@ -1,0 +1,9 @@
+build/
+Payload/
+*.xcodeproj
+*.ipa
+*.log
+.DS_Store
+# Android signing files must never end up here
+*.keystore
+keystore.properties

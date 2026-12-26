@@ -1,0 +1,19 @@
+<resources>
+  <color name="page">#EDF3FF</color>
+  <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:colorAccent">#1F5FD6</item>
+    <item name="android:windowBackground">@color/page</item>
+    <item name="android:windowLightStatusBar">true</item>
+  </style>
+  <!-- One light and one dark style for each colour in Ui.COLOURS. -->
+  <style name="LightBlue" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#1F5FD6</item></style>
+  <style name="DarkBlue" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#8DB4FF</item></style>
+  <style name="LightPurple" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#6D3FD1</item></style>
+  <style name="DarkPurple" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#C3ABFF</item></style>
+  <style name="LightPink" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#C2256F</item></style>
+  <style name="DarkPink" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#FF9CC8</item></style>
+  <style name="LightTeal" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#0B7480</item></style>
+  <style name="DarkTeal" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#74D3DD</item></style>
+  <style name="LightGraphite" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:colorAccent">#3B4250</item></style>
+  <style name="DarkGraphite" parent="@android:style/Theme.Material.NoActionBar"><item name="android:colorAccent">#B7BFCC</item></style>
+</resources>

@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Sticker Pocket",
+  "version": "0.6.2",
+  "description": "Save stickers from your TikTok messages and turn them into WhatsApp sticker packs.",
+  "icons": { "192": "icon-192.png", "512": "icon-512.png" },
+  "action": { "default_title": "Open Sticker Pocket", "default_icon": "icon-192.png" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://www.tiktok.com/*"], "js": ["tiktok.js"] }],
+  "host_permissions": [
+    "https://*.tiktok.com/*", "https://*.tiktokcdn.com/*", "https://*.tiktokcdn-us.com/*", "https://*.tiktokcdn-eu.com/*",
+    "https://*.tiktokv.com/*", "https://*.tiktokv.us/*", "https://*.ibyteimg.com/*", "https://*.byteimg.com/*",
+    "https://*.ibytedtos.com/*", "https://*.byteoversea.com/*", "https://*.muscdn.com/*"
+  ],
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}
