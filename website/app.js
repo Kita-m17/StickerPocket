@@ -22,6 +22,21 @@ let src = null, edit = structuredClone(BLANK), past = [], future = [], chosen = 
 let queue = [], example = true, dirty = true, drawing = null, fresh = false;
 let packs = [], current = 0;
 
+// ---------- pages ----------
+const PAGES = { tiktok: 'get', edit: 'edit', pack: 'tray' };
+let page = 'edit';
+function go(name) {
+  page = name;
+  for (const n in PAGES) {
+    $(PAGES[n]).hidden = n !== name;
+    if (n === name) $('go-' + n).setAttribute('aria-current', 'page'); else $('go-' + n).removeAttribute('aria-current');
+  }
+  $('undo').hidden = $('redo').hidden = name !== 'edit' || !src;
+  if (src?.kind === 'video' && name !== 'edit') src.video.pause();
+  dirty = true;
+}
+for (const n in PAGES) $('go-' + n).onclick = () => go(n);
+
 /** Call before a change. Dragging a slider makes one undo step, not hundreds. */
 let lastMark = '';
 function mark(kind = '') {
@@ -165,7 +180,7 @@ function frameNow(time) {
 let playing = true, lastImage = null;
 function paint(time) {
   requestAnimationFrame(paint);
-  if (!src || busy) return;
+  if (!src || busy || page !== 'edit') return;
   if (src.kind === 'video' && !src.video.seeking) {
     const [a, b] = range(), v = src.video;
     if (v.currentTime >= b - 0.03 || v.currentTime < a - 0.2 || v.ended) v.currentTime = a;
@@ -356,6 +371,8 @@ document.querySelector('[role=tablist]').addEventListener('keydown', e => {
 function show() {
   dirty = true;
   $('tools').inert = !src;
+  $('edit').classList.toggle('none', !src);
+  $('undo').hidden = $('redo').hidden = page !== 'edit' || !src;
   $('stage').hidden = !src;
   $('empty').hidden = !!src;
   $('t-trim').hidden = src?.kind !== 'video';
@@ -490,9 +507,10 @@ async function take(files) {
   queue.push(...files);
   if (opening) return show();
   if (example || !fresh) await next();
-  else show();
+  else { go('edit'); show(); }
 }
-async function next() {
+/** quiet opens the file without switching to the Edit page. */
+async function next(quiet) {
   opening = true;
   try {
     while (queue.length) {
@@ -504,7 +522,7 @@ async function next() {
         example = false;
         fresh = true;
         choose(opened.kind === 'video' ? 'trim' : 'crop');
-        if (stage.getBoundingClientRect().top < 0) scrollTo({ top: 0 });
+        if (!quiet) go('edit');
         return;
       } catch (e) {
         say("That file didn't open", e.message);
@@ -639,20 +657,17 @@ $('all').onclick = async () => {
   hint(`Saved ${done} to ${pack().name}.`);
   if (failed || left) say(`Saved ${done} of ${total}`, (failed ? `${failed} couldn't be read. ` : '')
     + (left ? `${left} are still waiting` + (pack().stickers.length >= 30 ? ' because this pack is full. Start a new pack, then carry on.' : '.') : ''));
-  if (left && !fresh) await next();
+  if (!left) go('pack');
+  else if (!fresh) await next();
 };
 /** Stickers picked on TikTok are finished already, so they go straight into the pack. */
 async function takeReady(files) {
   if (fresh || busy || opening || pack().stickers.length >= 30) return take(files); // don't disturb unsaved work
   queue.push(...files);
-  await next();
+  await next(true);
   if (!fresh) return;
   if (src.kind === 'video') edit.last = Math.min(10, +$('last').max);
   await $('all').onclick();
-  const n = pack().stickers.length;
-  if (!$('say').open && !fresh) say(`Your stickers are in ${pack().name}`, phoneApp
-    ? n < 3 ? `Add ${3 - n} more, then tap Add to WhatsApp.` : 'Tap Add to WhatsApp when you are ready.'
-    : n < 3 ? `Add ${3 - n} more, then download the pack.` : 'Tap Download pack, then add them in WhatsApp.');
 }
 $('stop').onclick = () => { cancelled = true; };
 $('busy').addEventListener('cancel', e => { e.preventDefault(); cancelled = true; });
@@ -706,8 +721,11 @@ function tray() {
   $('pack-title').hidden = packs.length > 1;
   $('packs').hidden = packs.length < 2;
   $('packs').replaceChildren(...packs.map((q, i) => new Option(q.name, i, false, i === current)));
-  $('count').textContent = n < 3 ? `${n} saved. A pack needs at least 3.` : `${n} of 30`;
+  $('count').textContent = n < 3 ? `${n} saved, needs 3` : `${n} of 30`;
   $('export').disabled = !n;
+  $('none').hidden = n > 0;
+  $('badge').hidden = !n;
+  $('badge').textContent = n;
   const items = p.stickers.map((s, i) => {
     const li = document.createElement('li'), b = document.createElement('button'), img = new Image();
     img.src = url(s);
@@ -725,7 +743,22 @@ function tray() {
     items.push(li);
   }
   $('grid').replaceChildren(...items);
+  fitGrid();
 }
+/** Picks the biggest size at which the whole pack fits on the page. */
+function fitGrid() {
+  const { clientWidth: w, clientHeight: h, children: { length: n } } = $('grid');
+  if (!w || !h) return;
+  let size = 0, cols = 1;
+  for (let c = 1; c <= Math.max(n, 3); c++) {
+    const s = Math.min(150, (w - 8 * (c - 1)) / c, (h - 8 * (Math.ceil(n / c) - 1)) / Math.ceil(n / c));
+    if (s >= size) { size = s; cols = c; }
+  }
+  if (size < 44) { size = 64; cols = Math.floor((w + 8) / 72); } // too small to tap, so let it scroll
+  $('grid').style.gridTemplateColumns = `repeat(${cols},${Math.floor(size)}px)`;
+}
+new ResizeObserver(fitGrid).observe($('grid'));
+$('more').onclick = () => go('edit');
 
 const safe = s => s.normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 60) || 'Stickers';
 function look(s, i) {
@@ -826,6 +859,7 @@ $('del-pack').onclick = () => {
 
 // ---------- start ----------
 packs = [freshPack('My stickers')];
+go('edit');
 show();
 tray();
 requestAnimationFrame(paint);
@@ -856,33 +890,24 @@ themed();
 const ua = navigator.userAgent;
 const device = /Android/i.test(ua) ? 'android'
   : /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'apple' : 'laptop'; // iPads call themselves Macs
-const STRIP = {
-  android: ['Get the Android app.', 'Save stickers from TikTok and add packs to WhatsApp in one tap.', 'Get the app'],
-  laptop: ['Get the browser extension.', "Save stickers straight from TikTok's messages.", 'Get the extension'],
-  apple: ['Keep it on your home screen.', 'It opens like an app and works offline.', 'Show me how'],
-};
 for (const part of document.querySelectorAll('[data-device]')) $(part.dataset.device === device ? 'yours' : 'others').append(part);
-[$('strip-h').textContent, $('strip-p').textContent, $('get-app').textContent] = STRIP[device];
-const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-$('app-strip').hidden = !!globalThis.chrome?.runtime?.id || installed || !!phoneApp;
 // Inside Claude's preview the page can't hand over these files itself.
 if (window.claude) for (const a of document.querySelectorAll('a.button')) {
   a.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: 'The download works on the live website, not in this preview.' }));
 }
-function getApp(forTikTok) {
-  $('get-why').hidden = !forTikTok;
-  $('get').showModal();
-}
-$('get-app').onclick = () => getApp(false);
 
 // ---------- TikTok: only the browser extension can read it ----------
 const inExtension = !!globalThis.chrome?.runtime?.id;
 $('tiktok').onclick = () => {
-  if (phoneApp) phoneApp.postMessage({ type: 'tiktok' });
-  else if (inExtension) open('https://www.tiktok.com/messages', '_blank'); else getApp(true);
+  if (phoneApp) phoneApp.postMessage({ type: 'tiktok' }); else open('https://www.tiktok.com/messages', '_blank');
 };
+$('linked').hidden = !(inExtension || phoneApp);
+$('get-why').hidden = $('yours').hidden = $('else').hidden = inExtension || !!phoneApp;
 if (inExtension) import('./inbox.js').then(m => m.listen(takeReady));
 if (phoneApp) {
+  document.body.classList.add('in-app');
+  $('go-tiktok').hidden = true; // the app has its own TikTok tab
+  $('kept').textContent = 'Packs are kept in this app.';
   $('export').textContent = 'Add to WhatsApp';
   // The app calls this with stickers from its TikTok tab, as data: addresses.
   window.takeFromPhone = files => { takeReady(files.map(({ data }, i) => {
