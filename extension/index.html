@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Sticker Pocket</title>
-<meta name="claude:search" content="A sticker maker that runs in the browser. Open a photo, GIF or short video, crop it, cut out the shape, add text and a border, then save it into packs and download them ready for WhatsApp. White and light blue layout with a small waving sticker character: separate TikTok, Edit and My pack pages, with the picture on the left and tools on the right. Also known as a sticker editor, animated sticker maker or GIF to WebP converter.">
+<meta name="claude:search" content="A sticker maker that runs in the browser. Open a photo, GIF or short video, crop it, cut out the shape, add text and a border, then save it into packs and download them ready for WhatsApp. White and light blue layout with a logo of a cat looking out of a pocket: separate TikTok, Edit and My pack pages, with the picture on the left and tools on the right. Also known as a sticker editor, animated sticker maker or GIF to WebP converter.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--a:#1f5fd6;--bg:light-dark(#fff,#16181c);--desk:light-dark(color-mix(in srgb,var(--a) 10%,#fff),color-mix(in srgb,var(--a) 14%,#101215));--ink:light-dark(#16181d,#eceef1);--soft:light-dark(#5c636e,#a0a7b2);--fill:light-dark(color-mix(in srgb,var(--a) 8%,#fff),#24272d);--line:light-dark(#dfe2e6,#343840);--go:light-dark(var(--a),color-mix(in srgb,var(--a) 94%,#fff));--mark:light-dark(var(--a),color-mix(in srgb,var(--a) 45%,#fff));--pale:color-mix(in srgb,var(--a) 38%,#fff);--shine:color-mix(in srgb,var(--a) 80%,#fff);--shape:light-dark(var(--a),color-mix(in srgb,var(--a) 82%,#fff));--warm:#ff9a3d;--check:light-dark(#fff,#2b2f36);--check2:light-dark(#d9dde3,#22252b)}
+:root{color-scheme:light dark;--a:#1f5fd6;--bg:light-dark(#fff,#16181c);--desk:light-dark(color-mix(in srgb,var(--a) 10%,#fff),color-mix(in srgb,var(--a) 14%,#101215));--ink:light-dark(#16181d,#eceef1);--soft:light-dark(#5c636e,#a0a7b2);--fill:light-dark(color-mix(in srgb,var(--a) 8%,#fff),#24272d);--line:light-dark(#dfe2e6,#343840);--go:light-dark(var(--a),color-mix(in srgb,var(--a) 94%,#fff));--mark:light-dark(var(--a),color-mix(in srgb,var(--a) 45%,#fff));--pale:color-mix(in srgb,var(--a) 38%,#fff);--shine:color-mix(in srgb,var(--a) 80%,#fff);--shape:light-dark(var(--a),color-mix(in srgb,var(--a) 82%,#fff));--warm:#ff9a3d;--cat:light-dark(#14264f,#e4ebfb);--check:light-dark(#fff,#2b2f36);--check2:light-dark(#d9dde3,#22252b)}
 [data-colour=purple]{--a:#6d3fd1}[data-colour=pink]{--a:#c2256f}[data-colour=teal]{--a:#0b7480}[data-colour=graphite]{--a:#3b4250}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root[data-mode=light]{color-scheme:light}:root[data-mode=dark]{color-scheme:dark}
@@ -30,7 +30,7 @@ input[type=color]{width:44px;height:44px;padding:5px;border:1px solid var(--line
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Sticker Pocket">
 <script src="theme.js"></script>
@@ -40,7 +40,7 @@ input[type=color]{width:44px;height:44px;padding:5px;border:1px solid var(--line
 header{display:flex;align-items:center;gap:8px;padding:10px max(16px,2vw);border-bottom:1px solid var(--line)}
 h1{margin:0;font-size:17px;font-weight:600;line-height:1.2;letter-spacing:-.01em;white-space:nowrap}
 header button{flex:none}
-.logo{flex:none;width:26px;height:26px}
+.logo{flex:none;width:27px;height:30px}
 header button.plain{border-color:transparent;padding-inline:11px}
 header button svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav{display:flex;gap:4px;margin-inline:auto}
@@ -70,7 +70,7 @@ nav b{min-width:20px;padding:0 6px;border-radius:10px;background:var(--go);color
 @media(max-width:350px){h1{font-size:15px}.logo{display:none}}
 </style>
 <header>
-  <svg class="logo" viewBox="28 28 52 52" aria-hidden="true"><path fill="var(--shape)" d="M38 32h32a6 6 0 0 1 6 6v22L60 76H38a6 6 0 0 1-6-6V38a6 6 0 0 1 6-6z"/><path fill="#ff9a3d" d="M76 60L60 76V66a6 6 0 0 1 6-6z"/></svg>
+  <svg class="logo" viewBox="76 74 360 404" aria-hidden="true"><path fill="var(--cat)" d="M126 240V108C126 86 147 78 163 92L203 126Q256 112 309 126L349 92C365 78 386 86 386 108V240Z"/><ellipse fill="var(--bg)" cx="208" cy="172" rx="20" ry="25"/><ellipse fill="var(--bg)" cx="304" cy="172" rx="20" ry="25"/><path fill="var(--shape)" d="M84 236H428V356Q428 392 397 408L281 466Q256 478 231 466L115 408Q84 392 84 356Z"/><path fill="color-mix(in srgb,var(--shape) 82%,#000)" d="M84 226Q84 208 102 208H410Q428 208 428 226V276H84Z"/></svg>
   <h1>Sticker Pocket</h1>
   <nav aria-label="Pages">
     <button id="go-tiktok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4zM8 10.500h8"/></svg>TikTok</button>
@@ -131,7 +131,7 @@ p.note{margin:0;font-size:14px;color:var(--soft)}
 </style>
 <main id="edit">
   <section id="desk" aria-label="Sticker being edited">
-    <div class="fit"><div id="empty"><svg id="mascot" viewBox="0 0 170 150" width="150" height="132" aria-hidden="true"><path fill="none" stroke="var(--shape)" stroke-width="7" stroke-linecap="round" d="M58,122v14"/><path fill="none" stroke="var(--shape)" stroke-width="7" stroke-linecap="round" d="M92,122v14"/><path fill="#FF9A3D" d="M44,142a10,9 0,0 1,20 0z"/><path fill="#FF9A3D" d="M86,142a10,9 0,0 1,20 0z"/><path fill="none" stroke="var(--shape)" stroke-width="7" stroke-linecap="round" d="M28,84C16,88 14,98 18,106"/><path fill="none" stroke="var(--shape)" stroke-width="7" stroke-linecap="round" d="M122,72C136,66 140,54 138,42"/><path fill="var(--shape)" d="M42,24h66a16,16 0,0 1,16 16v52L92,124H42a16,16 0,0 1,-16 -16V40a16,16 0,0 1,16 -16z"/><path fill="var(--pale)" d="M124,92L92,124V106a14,14 0,0 1,14 -14z"/><path fill="var(--shine)" d="M44,32h26a4,4 0,0 1,0 8H46a4,4 0,0 0,-4 4v14a4,4 0,0 1,-8 0V42a10,10 0,0 1,10 -10z"/><path fill="#FFFFFF" d="M50,66a8,10 0,1 0,16 0a8,10 0,1 0,-16 0z"/><path fill="#FFFFFF" d="M84,66a8,10 0,1 0,16 0a8,10 0,1 0,-16 0z"/><path fill="#16181D" d="M56,67a4,6 0,1 0,8 0a4,6 0,1 0,-8 0z"/><path fill="#16181D" d="M90,67a4,6 0,1 0,8 0a4,6 0,1 0,-8 0z"/><path fill="#FF9A3D" d="M38,82a6,4 0,1 0,12 0a6,4 0,1 0,-12 0z"/><path fill="#FF9A3D" d="M100,82a6,4 0,1 0,12 0a6,4 0,1 0,-12 0z"/><path fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" d="M66,84C70,93 80,93 84,84"/><path fill="none" stroke="#FF9A3D" stroke-width="5" stroke-linecap="round" d="M150,30l5,-5"/><path fill="none" stroke="#FF9A3D" stroke-width="5" stroke-linecap="round" d="M140,24v-8"/><path fill="none" stroke="#FF9A3D" stroke-width="5" stroke-linecap="round" d="M154,42h7"/></svg><h2>Add a photo, GIF or video</h2><p>Drag files here, paste a picture, or choose from your device. Nothing is uploaded.</p><button id="open2" class="go">Choose files</button></div>
+    <div class="fit"><div id="empty"><svg id="mascot" width="124" height="139" viewBox="76 74 360 404" aria-hidden="true"><path fill="var(--cat)" d="M126 240V108C126 86 147 78 163 92L203 126Q256 112 309 126L349 92C365 78 386 86 386 108V240Z"/><ellipse fill="var(--bg)" cx="208" cy="172" rx="11" ry="14"/><ellipse fill="var(--bg)" cx="304" cy="172" rx="11" ry="14"/><path fill="var(--shape)" d="M84 236H428V356Q428 392 397 408L281 466Q256 478 231 466L115 408Q84 392 84 356Z"/><path fill="color-mix(in srgb,var(--shape) 82%,#000)" d="M84 226Q84 208 102 208H410Q428 208 428 226V276H84Z"/><path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="8" stroke-linecap="round" stroke-dasharray="20 17" d="M118 312V352Q118 372 136 381L244 435Q256 441 268 435L376 381Q394 372 394 352V312"/></svg><h2>Add a photo, GIF or video</h2><p>Drag files here, paste a picture, or choose from your device. Nothing is uploaded.</p><button id="open2" class="go">Choose files</button></div>
     <canvas id="stage" hidden width="1024" height="1024" tabindex="0" aria-label="Sticker preview"></canvas></div>
     <p id="hint" aria-live="polite"></p>
   </section>

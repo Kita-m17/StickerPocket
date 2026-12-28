@@ -57,9 +57,9 @@ public class MainActivity extends Activity {
         TextView hint = Ui.text(this, "Photos, GIFs and videos all work. Videos become moving stickers.", 15);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(Ui.dp(this, 32), 0, Ui.dp(this, 32), Ui.dp(this, 20));
-        ImageView mascot = new ImageView(this);
-        mascot.setImageResource(R.drawable.mascot);
-        list.addView(mascot, Ui.margins(this, -1, Ui.dp(this, 150), 0, 40, 0, 0));
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(Ui.dark ? R.drawable.logo_dark : R.drawable.logo);
+        list.addView(logo, Ui.margins(this, -1, Ui.dp(this, 150), 0, 40, 0, 0));
         list.addView(title);
         list.addView(hint);
         list.addView(Ui.primary(this, "Get stickers from TikTok", new Runnable() {
