@@ -35,10 +35,15 @@ jobs:
         timeout-minutes: 15
         run: |
           mkdir -p pictures crashes
+          # Test iPhones on iOS 18.4 and 18.5 crash on some WebKit calls unless the test copy is built for
+          # that same version. Real iPhones don't. See https://developer.apple.com/forums/thread/785964
+          IOS=$(xcrun --sdk iphonesimulator --show-sdk-version)
           xcodebuild -project StickerPocket.xcodeproj -target StickerPocket -configuration Debug \
             -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ENABLE_DEBUG_DYLIB=NO build > sim.log 2>&1
-          PHONE=$(xcrun simctl list devices available | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            IPHONEOS_DEPLOYMENT_TARGET=$IOS build > sim.log 2>&1
+          PHONE=$(xcrun simctl list devices available | sed -n "/^-- iOS $IOS/,/^-- /p" | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+          echo "iOS $IOS, phone $PHONE" > run.log
           xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE"
           xcrun simctl install "$PHONE" build/Debug-iphonesimulator/StickerPocket.app
           # Carry on after a problem, so every picture and crash report is kept.
