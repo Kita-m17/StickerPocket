@@ -34,23 +34,44 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: |
+          mkdir -p pictures crashes
+          # Test iPhones on iOS 18.4 and 18.5 crash on some WebKit calls unless the test copy is built for
+          # that same version. Real iPhones don't. See https://developer.apple.com/forums/thread/785964
+          IOS=$(xcrun --sdk iphonesimulator --show-sdk-version)
           xcodebuild -project StickerPocket.xcodeproj -target StickerPocket -configuration Debug \
-            -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build > sim.log 2>&1
-          PHONE=$(xcrun simctl list devices available | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+            -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
+            IPHONEOS_DEPLOYMENT_TARGET=$IOS build > sim.log 2>&1
+          PHONE=$(xcrun simctl list devices available | sed -n "/^-- iOS $IOS/,/^-- /p" | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+          echo "iOS $IOS, phone $PHONE" > run.log
           xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE"
           xcrun simctl install "$PHONE" build/Debug-iphonesimulator/StickerPocket.app
-          mkdir -p pictures
+          # Carry on after a problem, so every picture and crash report is kept.
+          set +e
           for tab in 0 1; do
-            xcrun simctl launch --terminate-running-process "$PHONE" com.stickerpocket.app -tab $tab
-            sleep 30
-            xcrun simctl io "$PHONE" screenshot "pictures/tab-$tab.png"
+            echo "== tab $tab" >> run.log
+            xcrun simctl terminate "$PHONE" com.stickerpocket.app >/dev/null 2>&1
+            xcrun simctl launch "$PHONE" com.stickerpocket.app -tab $tab >> run.log 2>&1
+            for wait in 5 40; do
+              sleep $wait
+              xcrun simctl io "$PHONE" screenshot "pictures/tab-$tab-after-$wait.png"
+              xcrun simctl spawn "$PHONE" launchctl list | grep stickerpocket >> run.log || echo "not running" >> run.log
+            done
           done
+          xcrun simctl spawn "$PHONE" log show --last 5m --style compact \
+            --predicate 'process == "StickerPocket"' 2>&1 | tail -n 3000 > app.log
+          cp ~/Library/Logs/DiagnosticReports/StickerPocket* crashes/ 2>/dev/null
+          ls -la crashes pictures
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pictures-and-logs
           path: |
             iphone/pictures
+            iphone/crashes
+            iphone/run.log
+            iphone/app.log
             iphone/build.log
             iphone/sim.log
           if-no-files-found: ignore
