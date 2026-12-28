@@ -7,8 +7,8 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 40
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: iphone
@@ -32,14 +32,14 @@ jobs:
           path: iphone/StickerPocket.ipa
       - name: Take pictures of it running
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: |
           mkdir -p pictures crashes
           # Test iPhones on iOS 18.4 and 18.5 crash on some WebKit calls unless the test copy is built for
           # that same version. Real iPhones don't. See https://developer.apple.com/forums/thread/785964
           IOS=$(xcrun --sdk iphonesimulator --show-sdk-version)
           xcodebuild -project StickerPocket.xcodeproj -target StickerPocket -configuration Debug \
-            -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 \
+            -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=$(uname -m) \
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- \
             IPHONEOS_DEPLOYMENT_TARGET=$IOS build > sim.log 2>&1
           PHONE=$(xcrun simctl list devices available | sed -n "/^-- iOS $IOS/,/^-- /p" | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
@@ -52,7 +52,7 @@ jobs:
             echo "== tab $tab" >> run.log
             xcrun simctl terminate "$PHONE" com.stickerpocket.app >/dev/null 2>&1
             xcrun simctl launch "$PHONE" com.stickerpocket.app -tab $tab >> run.log 2>&1
-            for wait in 5 40; do
+            for wait in 10 60; do
               sleep $wait
               xcrun simctl io "$PHONE" screenshot "pictures/tab-$tab-after-$wait.png"
               xcrun simctl spawn "$PHONE" launchctl list | grep stickerpocket >> run.log || echo "not running" >> run.log
