@@ -1,0 +1,56 @@
+name: Build iPhone app
+on:
+  push:
+    paths: ['iphone/**', '.github/workflows/build-iphone.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: iphone
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild -project StickerPocket.xcodeproj -target StickerPocket -configuration Release \
+            -sdk iphoneos SYMROOT="$PWD/build" build | tee build.log | grep -E "error:|warning: .*App/|BUILD" || true
+          test -d build/Release-iphoneos/StickerPocket.app
+          mkdir Payload && cp -R build/Release-iphoneos/StickerPocket.app Payload/
+          zip -qry StickerPocket.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StickerPocket-iPhone
+          path: iphone/StickerPocket.ipa
+      - name: Take pictures of it running
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          xcodebuild -project StickerPocket.xcodeproj -target StickerPocket -configuration Debug \
+            -sdk iphonesimulator SYMROOT="$PWD/build" ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build > sim.log 2>&1
+          PHONE=$(xcrun simctl list devices available | grep -m1 -oE "iPhone [^(]*\([0-9A-F-]{36}\)" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$PHONE" && xcrun simctl bootstatus "$PHONE"
+          xcrun simctl install "$PHONE" build/Debug-iphonesimulator/StickerPocket.app
+          mkdir -p pictures
+          for tab in 0 1; do
+            xcrun simctl launch --terminate-running-process "$PHONE" com.stickerpocket.app -tab $tab
+            sleep 30
+            xcrun simctl io "$PHONE" screenshot "pictures/tab-$tab.png"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-and-logs
+          path: |
+            iphone/pictures
+            iphone/build.log
+            iphone/sim.log
+          if-no-files-found: ignore
