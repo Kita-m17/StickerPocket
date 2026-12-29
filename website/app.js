@@ -827,7 +827,27 @@ $('export').onclick = async () => {
       return;
     }
     files.push({ name: `${name}/pack icon.png`, data: new Uint8Array(await png.arrayBuffer()) });
-    if (await save(name + '.zip', new Blob([media.zip(files)], { type: 'application/zip' }))) $('next').showModal();
+    const zip = async () => { if (await save(name + '.zip', new Blob([media.zip(files)], { type: 'application/zip' })) && device !== 'apple') $('next').showModal(); };
+    if (device !== 'apple' || window.claude) { await zip(); return; }
+    // iPhones: WhatsApp makes stickers from Photos, so hand the pictures over instead of a ZIP.
+    const pictures = [];
+    for (const [i, s] of p.stickers.entries()) {
+      let blob = s.blob, end = 'webp';
+      if (!s.moving) {
+        const c = canvas(512, 512);
+        c.getContext('2d').drawImage(await createImageBitmap(s.blob), 0, 0, 512, 512);
+        blob = await new Promise(r => c.toBlob(r, 'image/png'));
+        end = 'png';
+      }
+      pictures.push(new File([blob], `${name} ${i + 1}.${end}`, { type: 'image/' + end }));
+    }
+    if (!navigator.canShare?.({ files: pictures })) { await zip(); return; }
+    $('photos-moving').hidden = !moving;
+    $('photos-zip').onclick = zip;
+    $('photos-save').onclick = () => navigator.share({ files: pictures }).catch(e => {
+      if (e.name !== 'AbortError') say("They didn't open", 'Try Download ZIP instead, or open a sticker and tap Share.');
+    });
+    $('photos').showModal();
   } catch (e) {
     say(phoneApp ? "The pack couldn't be made" : "The pack didn't download", e.message);
   } finally {
@@ -835,6 +855,7 @@ $('export').onclick = async () => {
   }
 };
 
+$('photos-moving').textContent = 'Moving stickers may turn into still ones, because WhatsApp makes these from pictures.';
 $('packs').onchange = () => { current = +$('packs').value; remember(); tray(); };
 $('pack-menu').onclick = () => { $('pack-name').value = pack().name; $('options').showModal(); };
 $('pack-name').oninput = () => { pack().name = $('pack-name').value.trim() || 'My stickers'; tray(); };
@@ -897,6 +918,7 @@ const WHY = {
   apple: "Websites aren't allowed to look inside your TikTok, and our iPhone app isn't ready yet. You can still make packs from photos, GIFs and videos.",
 };
 if (WHY[device]) $('get-why').textContent = WHY[device];
+if (device === 'apple' && !globalThis.webkit?.messageHandlers?.pocket) $('export').textContent = 'Save pack';
 for (const part of document.querySelectorAll('[data-device]')) $(part.dataset.device === device ? 'yours' : 'others').append(part);
 // Inside Claude's preview the page can't hand over these files itself.
 if (window.claude) for (const a of document.querySelectorAll('a.button')) {
