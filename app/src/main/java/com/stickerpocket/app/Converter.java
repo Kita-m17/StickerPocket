@@ -495,9 +495,9 @@ final class Converter {
     }
 
     static byte[] trayIcon(byte[] sticker) throws IOException {
-        byte[] still = sticker;
-        if (WebpMux.isAnimated(sticker)) still = WebpMux.parse(sticker).frames.get(0).webp;
-        Bitmap b = BitmapFactory.decodeByteArray(still, 0, still.length);
+        Reel r = Reel.of(sticker, SIZE);
+        byte[] still = WebpMux.isAnimated(sticker) ? WebpMux.parse(sticker).frames.get(0).webp : sticker;
+        Bitmap b = r != null ? r.opening() : BitmapFactory.decodeByteArray(still, 0, still.length);
         if (b == null) throw new IOException("Could not make the pack icon");
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         Bitmap.createScaledBitmap(b, 96, 96, true).compress(Bitmap.CompressFormat.PNG, 100, o);

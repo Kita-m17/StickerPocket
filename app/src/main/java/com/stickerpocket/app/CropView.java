@@ -2,15 +2,19 @@ package com.stickerpocket.app;
 
 import android.content.Context;
 import android.graphics.*;
+import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 
-/** Shows a picture with a crop box: drag inside to move it, drag a corner to resize. */
+/** Shows a picture, or lets a video behind it show through, with a crop box: drag inside to move it, drag a corner to resize. */
 public class CropView extends View {
     private Bitmap bitmap;
     private final RectF image = new RectF();
     private final RectF crop = new RectF(0, 0, 1, 1); // fractions of the picture
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private StickerDrawable moves; // for GIFs and animated pictures
+    private View behind;           // the playing video, kept exactly under the picture
+    private boolean live;          // the video has a picture, so the still one isn't drawn
     private int corner = -1;
     private boolean moving;
     private float lastX, lastY;
@@ -20,7 +24,47 @@ public class CropView extends View {
     void setBitmap(Bitmap b) {
         bitmap = b;
         crop.set(0, 0, 1, 1);
+        place();
         invalidate();
+    }
+
+    void setMoving(StickerDrawable d) {
+        moves = d;
+        d.setCallback(this);
+        d.play();
+        invalidate();
+    }
+
+    void setBehind(View v) { behind = v; place(); }
+
+    void setLive(boolean on) { live = on; invalidate(); }
+
+    @Override
+    protected boolean verifyDrawable(Drawable d) { return d == moves || super.verifyDrawable(d); }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (moves != null) moves.setVisible(visibility == VISIBLE, false);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) { place(); }
+
+    /** Works out where the picture goes, and puts the video in the same spot. */
+    private void place() {
+        if (bitmap == null || getWidth() == 0) return;
+        float pad = Ui.dp(getContext(), 20);
+        float s = Math.min((getWidth() - 2 * pad) / bitmap.getWidth(), (getHeight() - 2 * pad) / bitmap.getHeight());
+        float w = Math.max(1, bitmap.getWidth() * s), h = Math.max(1, bitmap.getHeight() * s);
+        image.set((getWidth() - w) / 2, (getHeight() - h) / 2, (getWidth() + w) / 2, (getHeight() + h) / 2);
+        if (behind == null) return;
+        final android.widget.FrameLayout.LayoutParams l = new android.widget.FrameLayout.LayoutParams(Math.round(w), Math.round(h));
+        l.leftMargin = Math.round(image.left);
+        l.topMargin = Math.round(image.top);
+        post(new Runnable() { // not in the middle of a layout
+            public void run() { behind.setLayoutParams(l); }
+        });
     }
 
     RectF crop() { return new RectF(crop); }
@@ -33,12 +77,10 @@ public class CropView extends View {
     @Override
     protected void onDraw(Canvas c) {
         if (bitmap == null) return;
-        float pad = Ui.dp(getContext(), 20);
-        float s = Math.min((getWidth() - 2 * pad) / bitmap.getWidth(), (getHeight() - 2 * pad) / bitmap.getHeight());
-        float w = bitmap.getWidth() * s, h = bitmap.getHeight() * s;
-        image.set((getWidth() - w) / 2, (getHeight() - h) / 2, (getWidth() + w) / 2, (getHeight() + h) / 2);
-        c.drawColor(Ui.DESK);
-        c.drawBitmap(bitmap, null, image, paint);
+        if (moves != null) {
+            moves.setBounds(Math.round(image.left), Math.round(image.top), Math.round(image.right), Math.round(image.bottom));
+            moves.draw(c);
+        } else if (!live) c.drawBitmap(bitmap, null, image, paint);
         RectF b = box();
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Ui.dp(getContext(), 2));

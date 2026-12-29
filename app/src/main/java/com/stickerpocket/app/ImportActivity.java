@@ -19,6 +19,7 @@ public class ImportActivity extends Activity {
     private String lastError = "";
     private Converter.Source source;
     private CropView cropView;
+    private VideoLoop clip;
     private SeekBar start, length;
     private CheckBox background;
     private volatile boolean cancelled;
@@ -119,7 +120,13 @@ public class ImportActivity extends Activity {
                 }).show();
     }
 
+    private void stopClip() {
+        if (clip != null) clip.stop();
+        clip = null;
+    }
+
     private void busy(String message) {
+        stopClip();
         LinearLayout page = Ui.page(this);
         page.setGravity(android.view.Gravity.CENTER);
         status = Ui.text(this, message, 18);
@@ -182,6 +189,7 @@ public class ImportActivity extends Activity {
 
     private void edit(android.graphics.Bitmap preview) {
         if (isFinishing()) return;
+        stopClip();
         editing = preview;
         boolean wide = getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -192,14 +200,28 @@ public class ImportActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
         page.addView(Ui.text(this, "Drag the corners to choose the part you want."
-                + (source.animated ? " This one will move, like a GIF." : ""), 15));
+                + (source.animated ? " It plays here the way your sticker will move." : ""), 15));
         cropView = new CropView(this);
         cropView.setBitmap(preview);
-        split.addView(cropView, wide ? new LinearLayout.LayoutParams(0, -1, 1)
+        FrameLayout desk = new FrameLayout(this);
+        desk.setBackgroundColor(Ui.DESK);
+        if (source.video) {
+            final CropView over = cropView;
+            clip = new VideoLoop(this, source.file, new VideoLoop.Shown() {
+                public void picture(boolean live) { over.setLive(live); }
+            });
+            clip.play(0, Math.max(100, Math.min(10000, source.durationMs)));
+            desk.addView(clip.view, new FrameLayout.LayoutParams(-1, -1));
+        } else if (source.animated) playPicture(source.bytes, cropView);
+        desk.addView(cropView, new FrameLayout.LayoutParams(-1, -1));
+        if (clip != null) cropView.setBehind(clip.view);
+        split.addView(desk, wide ? new LinearLayout.LayoutParams(0, -1, 1)
                 : new LinearLayout.LayoutParams(-1, 0, 1));
         start = length = null;
         if (source.video && source.durationMs > 1000) {
-            final TextView label = Ui.text(this, "", 15);
+            final TextView from = Ui.text(this, "", 15), lasts = Ui.text(this, "", 15);
+            final VideoLoop loop = clip;
+            final int total = source.durationMs;
             start = new SeekBar(this);
             length = new SeekBar(this);
             start.setMax((source.durationMs - 500) / 100);
@@ -207,17 +229,26 @@ public class ImportActivity extends Activity {
             length.setProgress(Math.max(0, Math.min(30, source.durationMs / 100 - 10)));
             SeekBar.OnSeekBarChangeListener l = new SeekBar.OnSeekBarChangeListener() {
                 public void onProgressChanged(SeekBar s, int v, boolean u) {
-                    label.setText("Starts at " + start.getProgress() / 10f + " s and lasts "
-                            + (length.getProgress() + 10) / 10f + " s. Shorter looks sharper.");
+                    int at = start.getProgress() * 100, end = Math.min(total, at + (length.getProgress() + 10) * 100);
+                    from.setText("Starts at " + at / 1000f + " s");
+                    lasts.setText("Lasts " + (end - at) / 100 / 10f + " s. Shorter looks sharper.");
+                    if (u) loop.hold(s == start ? at : Math.max(at, end - 60)); // the first or last picture
                 }
                 public void onStartTrackingTouch(SeekBar s) { }
-                public void onStopTrackingTouch(SeekBar s) { }
+                public void onStopTrackingTouch(SeekBar s) {
+                    int at = start.getProgress() * 100;
+                    loop.play(at, Math.min(total - at, (length.getProgress() + 10) * 100));
+                }
             };
             start.setOnSeekBarChangeListener(l);
             length.setOnSeekBarChangeListener(l);
             l.onProgressChanged(start, 0, false);
-            controls.addView(label);
+            l.onStopTrackingTouch(start);
+            start.setContentDescription("Start");
+            length.setContentDescription("Length");
+            controls.addView(from);
             controls.addView(start);
+            controls.addView(lasts);
             controls.addView(length);
         }
         background = new CheckBox(this);
@@ -231,13 +262,31 @@ public class ImportActivity extends Activity {
                 public void run() { convert(true); }
             }));
         if (uris.size() > 1) controls.addView(Ui.button(this, "Skip this one", new Runnable() {
-            public void run() { source.close(); index++; load(); }
+            public void run() { stopClip(); source.close(); index++; load(); }
         }));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(controls);
         split.addView(scroll, wide ? new LinearLayout.LayoutParams(0, -1, 1) : new LinearLayout.LayoutParams(-1, -2));
         page.addView(split, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(page);
+    }
+
+    /** GIFs and animated pictures play in the crop box too. */
+    private void playPicture(final byte[] data, final CropView view) {
+        new Thread() {
+            public void run() {
+                try {
+                    final Reel r = Reel.of(data, 512);
+                    final android.graphics.Bitmap first = r == null ? null : r.next();
+                    if (first == null) return;
+                    runOnUiThread(new Runnable() {
+                        public void run() { if (view == cropView && !isFinishing()) view.setMoving(new StickerDrawable(r, first)); }
+                    });
+                } catch (Throwable e) {
+                    android.util.Log.w("StickerPocket", "no moving preview", e);
+                }
+            }
+        }.start();
     }
 
     private void convert(final boolean all) {
@@ -327,8 +376,21 @@ public class ImportActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        if (clip != null) clip.sleep(true);
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (clip != null) clip.sleep(false);
+    }
+
+    @Override
     protected void onDestroy() {
         cancelled = true;
+        stopClip();
         if (source != null) source.close();
         super.onDestroy();
     }

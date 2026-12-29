@@ -108,7 +108,7 @@ public class PackActivity extends Activity {
         big.setMinimumHeight(Ui.dp(this, 260));
         big.setAdjustViewBounds(true);
         big.setMaxHeight(Ui.dp(this, 320));
-        Ui.play(big, file(p, i));
+        Ui.play(big, file(p, i), null, 512);
         new AlertDialog.Builder(this).setView(big).setPositiveButton("Close", null)
                 .setNegativeButton("Remove", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {

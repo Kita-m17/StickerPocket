@@ -7,7 +7,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -269,41 +268,44 @@ final class Ui {
         return g;
     }
 
-    /** Loads a sticker in the background and, on Android 9 and up, plays it if it moves. */
-    static void play(final ImageView view, final File f) {
+    /** Loads a sticker in the background and plays it if it moves. meanwhile is shown until then; it may be null. */
+    static void play(final ImageView view, final File f, final Bitmap meanwhile, final int side) {
+        if (f.getPath().equals(view.getTag()) && view.getDrawable() != null) return; // already there
         view.setTag(f.getPath());
-        view.setImageDrawable(null);
+        view.setImageBitmap(meanwhile);
         LOADER.execute(new Runnable() {
             public void run() {
-                final Drawable d = drawable(view.getContext(), f);
-                view.post(new Runnable() {
+                if (!f.getPath().equals(view.getTag())) return; // scrolled past already
+                Drawable d = null;
+                try {
+                    Reel r = Reel.open(f, side);
+                    Bitmap first = r == null ? null : r.opening();
+                    if (first != null) d = new StickerDrawable(r, first);
+                } catch (Throwable e) {
+                    android.util.Log.w("StickerPocket", "could not play " + f.getName(), e);
+                }
+                if (d == null && meanwhile == null) d = still(view.getContext(), f);
+                final Drawable got = d;
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable() {
                     public void run() {
-                        if (!f.getPath().equals(view.getTag())) return; // the view was reused meanwhile
-                        view.setImageDrawable(d);
-                        if (d instanceof Animatable) ((Animatable) d).start();
+                        if (got == null || !f.getPath().equals(view.getTag())) return; // the view was reused meanwhile
+                        view.setImageDrawable(got);
+                        if (got instanceof StickerDrawable) ((StickerDrawable) got).play();
                     }
                 });
             }
         });
     }
 
-    private static Drawable drawable(Context c, File f) {
-        if (Build.VERSION.SDK_INT >= 28) {
-            try { // ImageDecoder is newer than the library this is compiled against
-                Class<?> decoder = Class.forName("android.graphics.ImageDecoder");
-                Class<?> source = Class.forName("android.graphics.ImageDecoder$Source");
-                Object s = decoder.getMethod("createSource", File.class).invoke(null, f);
-                return (Drawable) decoder.getMethod("decodeDrawable", source).invoke(null, s);
-            } catch (Exception ignored) { }
-        }
+    static void play(ImageView view, File f) { play(view, f, null, 200); }
+
+    private static Drawable still(Context c, File f) {
         try {
-            byte[] data = new byte[(int) f.length()];
-            java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f));
-            try { in.readFully(data); } finally { in.close(); }
+            byte[] data = Reel.read(f);
             if (WebpMux.isAnimated(data)) data = WebpMux.parse(data).frames.get(0).webp;
             Bitmap b = android.graphics.BitmapFactory.decodeByteArray(data, 0, data.length);
             return b == null ? null : new android.graphics.drawable.BitmapDrawable(c.getResources(), b);
-        } catch (Exception e) {
+        } catch (Throwable e) {
             return null;
         }
     }

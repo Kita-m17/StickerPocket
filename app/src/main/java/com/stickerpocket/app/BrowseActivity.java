@@ -168,6 +168,7 @@ public class BrowseActivity extends Activity {
         Ui.theme(this);
         drawnTheme = Ui.themeVersion;
         picking = false;
+        Reel.forgetClips();
         LinearLayout page = Ui.page(this);
         LinearLayout bar = Ui.row(this);
         bar.addView(Ui.icon(this, R.drawable.ic_back, "Back", new Runnable() {
@@ -463,8 +464,12 @@ public class BrowseActivity extends Activity {
         }
         box.setBackground(back);
         ImageView img = (ImageView) box.getChildAt(0);
-        img.setImageBitmap(thumbs.get(i));
         boolean moves = moving.contains(files.get(i));
+        if (moves) Ui.play(img, files.get(i), thumbs.get(i), 160);
+        else {
+            img.setTag(null);
+            img.setImageBitmap(thumbs.get(i));
+        }
         img.setContentDescription((moves ? "Moving sticker " : "Sticker ") + (i + 1) + (picked.contains(i) ? ", selected" : ""));
         box.getChildAt(1).setVisibility(moves ? View.VISIBLE : View.GONE);
         return box;
@@ -491,6 +496,10 @@ public class BrowseActivity extends Activity {
         DataInputStream in = new DataInputStream(new FileInputStream(f));
         try { in.readFully(b); } finally { in.close(); }
         return Converter.isVideo(b) || WebpMux.isAnimated(b) || (b.length > 3 && b[0] == 'G' && b[1] == 'I');
+    }
+
+    private static Bitmap soft(Bitmap b) {
+        return b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
     }
 
     /** Saves the file and returns a thumbnail, or null if it cannot be a sticker. */
@@ -536,6 +545,11 @@ public class BrowseActivity extends Activity {
             try {
                 r.setDataSource(to.getPath());
                 Bitmap frame = r.getFrameAtTime(0);
+                String ms = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+                if (ms != null && (frame == null || Reel.plain(soft(frame)))) { // it fades in, so show a later moment
+                    Bitmap later = r.getFrameAtTime(Long.parseLong(ms) * 400, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                    if (later != null) frame = later;
+                }
                 if (frame == null) return null;
                 float k = 256f / Math.max(frame.getWidth(), frame.getHeight());
                 return Bitmap.createScaledBitmap(frame, Math.max(1, Math.round(frame.getWidth() * k)),
