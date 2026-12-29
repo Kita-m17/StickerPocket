@@ -3,7 +3,18 @@
 (function (o) {
   var messages = location.pathname.indexOf('/messages') === 0;
   if (o.width) {
-    var want = 'width=' + o.width + ',initial-scale=' + o.scale + ',minimum-scale=' + o.scale + ',maximum-scale=4';
+    // TikTok's login form is narrow, so on a phone zoom in on it: its own page, or the box over another page.
+    var screen = Math.round(o.width * o.scale), width = o.width, scale = o.scale;
+    var form = Array.from(document.querySelectorAll('#loginContainer,#login-modal,[data-e2e="login-modal"]')).filter(function (e) {
+      return e.getBoundingClientRect().width > 100;
+    })[0];
+    if (screen < 600 && (form || location.pathname.indexOf('/login') === 0)) {
+      width = Math.max(screen, Math.round(width * 0.64), window.stickerPocketLogin || 0);
+      var need = form ? Math.ceil(form.getBoundingClientRect().width) : 0; // never cut the form off
+      if (innerWidth <= width + 2 && need > width) width = window.stickerPocketLogin = Math.min(need, o.width);
+      scale = (screen / width).toFixed(3);
+    }
+    var want = 'width=' + width + ',initial-scale=' + scale + ',minimum-scale=' + scale + ',maximum-scale=4';
     var m = document.querySelector('meta[name=viewport]');
     if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
     if (m.content !== want) m.content = want;

@@ -12,7 +12,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
         + "(KHTML, like Gecko) Version/18.5 Safari/605.1.15"
     private static let mediaHosts = "(^|\\.)(tiktokcdn[a-z-]*\\.com|tiktokv\\.(com|us)|ibyteimg\\.com|byteimg\\.com"
         + "|ibytedtos\\.com|byteoversea\\.com|muscdn\\.com|tiktok\\.com|giphy\\.com)$"
-    private static let widths: [CGFloat] = [380, 460, 600, 760, 920, 1100, 1280]
+    private static let widths: [CGFloat] = [380, 460, 560, 660, 760, 920, 1100, 1280]
 
     /// A separate world: TikTok's page can't see or call the app's script.
     private let world = WKContentWorld.world(name: "pocket")
@@ -22,6 +22,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
     private let progress = UIProgressView(progressViewStyle: .bar)
     private var watching: NSKeyValueObservation?
     private var basket: [[String: String]] = []
+    private var actionsHeight: NSLayoutConstraint!
     private var chatOnly = false
     private var desktop = true
     private var zoom = 3
@@ -48,7 +49,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true
-        zoom = view.bounds.width < 600 ? 3 : 5
+        zoom = view.bounds.width < 600 ? 3 : 6
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "chevron.left"),
             primaryAction: UIAction(title: "Back", image: UIImage(systemName: "chevron.left")) { [weak self] _ in self?.web.goBack() })
@@ -60,6 +61,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
         var filled = UIButton.Configuration.filled()
         filled.title = "Save stickers"
         save.configuration = filled
+        save.isHidden = true
         save.addAction(UIAction { [weak self] _ in self?.run("pocket.open()") }, for: .touchUpInside)
         var plain = UIButton.Configuration.gray()
         plain.title = "Chat only"
@@ -78,6 +80,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
             view.addSubview(part)
         }
         let safe = view.safeAreaLayoutGuide
+        actionsHeight = actions.heightAnchor.constraint(equalToConstant: 0)
         NSLayoutConstraint.activate([
             web.topAnchor.constraint(equalTo: safe.topAnchor),
             web.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
@@ -89,7 +92,7 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
             actions.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 14),
             actions.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -14),
             actions.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -8),
-            actions.heightAnchor.constraint(equalToConstant: 46),
+            actionsHeight,
         ])
         watching = web.observe(\.estimatedProgress) { [weak self] web, _ in
             DispatchQueue.main.async { [weak self] in
@@ -162,9 +165,14 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
         switch type {
         case "state":
             let count = m["count"] as? Int ?? 0, inChat = m["chat"] as? Bool ?? false
+            let messages = m["messages"] as? Bool ?? false
+            let signedIn = await isSignedIn()
+            if !messages { chatOnly = false }
+            save.isHidden = !(messages && signedIn)
             save.configuration?.title = count > 0 ? "Save stickers (\(count))" : "Save stickers"
             chat.configuration?.title = chatOnly ? "All chats" : "Chat only"
             chat.isHidden = !(chatOnly || inChat && view.bounds.width < 600)
+            actionsHeight.constant = save.isHidden && chat.isHidden ? 0 : 46
             let screen = web.bounds.width
             let width = desktop ? max(screen, Self.widths[chatOnly ? chatZoom : zoom]) : 0
             return (["screen": Double(screen), "width": Double(width), "chatOnly": chatOnly], nil)
@@ -187,6 +195,12 @@ final class TikTokController: UIViewController, WKNavigationDelegate, WKUIDelega
         default:
             return (nil, "Not understood")
         }
+    }
+
+    /// Only whether TikTok's sign-in cookie is there; its value is never used.
+    private func isSignedIn() async -> Bool {
+        await web.configuration.websiteDataStore.httpCookieStore.allCookies()
+            .contains { $0.name == "sessionid" && !$0.value.isEmpty && $0.domain.hasSuffix("tiktok.com") }
     }
 
     /// Fetches one sticker from TikTok's media servers, as a data: address the editor can open.

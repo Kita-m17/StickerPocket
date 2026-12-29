@@ -45,6 +45,12 @@ final class EditorController: UIViewController, WKNavigationDelegate, WKScriptMe
         }
     }
 
+    /// The Add tab: the editor's own page for photos and videos, with the picker open where iOS allows it.
+    func add() {
+        web.evaluateJavaScript("document.getElementById('go-edit').click(); document.getElementById('open').click(); true",
+                               in: nil, in: .page, completionHandler: nil)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         ready = true
         take([])

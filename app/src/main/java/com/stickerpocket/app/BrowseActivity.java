@@ -28,7 +28,7 @@ public class BrowseActivity extends Activity {
     private static final String MESSAGES = "https://www.tiktok.com/messages";
     private static final String HOSTS = ".*(tiktokcdn[a-z-]*\\.com|tiktokv\\.(com|us)|ibyteimg\\.com|byteimg\\.com|"
             + "ibytedtos\\.com|byteoversea\\.com|muscdn\\.com|tiktok\\.com|giphy\\.com)$";
-    private static final int[] WIDTHS = {380, 460, 600, 760, 920, 1100, 1280};
+    private static final int[] WIDTHS = {380, 460, 560, 660, 760, 920, 1100, 1280};
 
     // Found by looking at the page; loaded is a fallback of everything the page downloaded.
     private final LinkedHashSet<String> images = new LinkedHashSet<String>();
@@ -224,6 +224,13 @@ public class BrowseActivity extends Activity {
         if (address != null && u != null && u.getHost() != null)
             address.setText(u.getHost().replace("www.", "") + (onMessages ? "/messages" : ""));
         if (forward != null) forward.setAlpha(web.canGoForward() ? 1f : 0.3f);
+        if (!onMessages) chatOnly = false;
+        if (save != null) save.setVisibility(onMessages && signedIn() ? View.VISIBLE : View.GONE);
+    }
+
+    private static boolean signedIn() {
+        String c = CookieManager.getInstance().getCookie("https://www.tiktok.com/");
+        return c != null && c.matches("(?s)(.*;)?\\s*sessionid=[^;\\s].*");
     }
 
     private void refresh() {
@@ -283,7 +290,7 @@ public class BrowseActivity extends Activity {
     /** Fits the page to the screen and notes the stickers it is showing. */
     private void look(final Runnable then) {
         int screen = getResources().getConfiguration().screenWidthDp;
-        if (zoom < 0) zoom = screen < 600 ? 3 : screen < 900 ? 4 : 6;
+        if (zoom < 0) zoom = screen < 600 ? 3 : screen < 900 ? 5 : 7;
         int width = 0;
         if (desktop) width = Math.max(screen, WIDTHS[chatOnly ? chatZoom : zoom]);
         String options = "{width:" + width + ",scale:" + (width == 0 ? "1" : String.format(Locale.US, "%.3f", screen / (float) width))
@@ -301,6 +308,7 @@ public class BrowseActivity extends Activity {
                 } catch (Exception ignored) { }
                 if (!picking) {
                     int n = found();
+                    location();
                     save.setText(n > 0 ? "Save stickers (" + n + ")" : "Save stickers");
                     chatButton.setText(chatOnly ? "All chats" : "Chat only");
                     chatButton.setVisibility(chatOnly || chat && phone() ? View.VISIBLE : View.GONE);

@@ -21,25 +21,36 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 }
 
-/// The two tabs: TikTok, and the sticker editor with your packs.
-final class TabsController: UITabBarController {
+/// The same tabs as the Android app: My stickers, Add, TikTok.
+final class TabsController: UITabBarController, UITabBarControllerDelegate {
     private let tiktok = TikTokController()
     private let editor = EditorController()
+    private let add = UIViewController() // never shown: tapping it opens the editor
 
     override func viewDidLoad() {
         super.viewDidLoad()
         let browser = UINavigationController(rootViewController: tiktok)
-        browser.tabBarItem = UITabBarItem(title: "TikTok", image: UIImage(systemName: "bubble.left.and.bubble.right"), tag: 0)
-        editor.tabBarItem = UITabBarItem(title: "My stickers", image: UIImage(systemName: "square.grid.2x2"), tag: 1)
-        viewControllers = [browser, editor]
+        browser.tabBarItem = UITabBarItem(title: "TikTok", image: UIImage(systemName: "bubble.left.and.bubble.right"), tag: 2)
+        editor.tabBarItem = UITabBarItem(title: "My stickers", image: UIImage(systemName: "square.grid.2x2"), tag: 0)
+        add.tabBarItem = UITabBarItem(title: "Add", image: UIImage(systemName: "plus"), tag: 1)
+        viewControllers = [editor, add, browser]
+        delegate = self
 
         tiktok.onStickers = { [weak self] files in
-            self?.selectedIndex = 1
+            self?.selectedIndex = 0
             self?.editor.take(files)
         }
-        editor.onOpenTikTok = { [weak self] in self?.selectedIndex = 0 }
+        editor.onOpenTikTok = { [weak self] in self?.selectedIndex = 2 }
         editor.loadViewIfNeeded() // starts the editor now, so it is ready when stickers arrive
-        selectedIndex = UserDefaults.standard.integer(forKey: "tab") // the build uses this to photograph each tab
+        // Opens on My stickers. The build starts the app with "-tab 0" to photograph TikTok.
+        selectedIndex = UserDefaults.standard.string(forKey: "tab") == "0" ? 2 : 0
+    }
+
+    func tabBarController(_ tabs: UITabBarController, shouldSelect controller: UIViewController) -> Bool {
+        guard controller === add else { return true }
+        selectedIndex = 0
+        editor.add()
+        return false
     }
 }
 

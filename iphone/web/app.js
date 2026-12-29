@@ -662,6 +662,7 @@ $('all').onclick = async () => {
 };
 /** Stickers picked on TikTok are finished already, so they go straight into the pack. */
 async function takeReady(files) {
+  await loaded; // saved packs first, or they would be replaced
   if (fresh || busy || opening || pack().stickers.length >= 30) return take(files); // don't disturb unsaved work
   queue.push(...files);
   await next(true);
@@ -864,7 +865,7 @@ show();
 tray();
 requestAnimationFrame(paint);
 document.fonts.load('800 60px Inter').then(() => { dirty = true; }).catch(() => {});
-store('readonly', s => s.get('all')).then(saved => {
+const loaded = store('readonly', s => s.get('all')).then(saved => {
   if (!saved?.packs?.length || pack().stickers.length) return;
   packs = saved.packs.map(p => ({ ...p, stickers: p.stickers.map(({ bytes, ...s }) =>
     bytes ? { ...s, blob: new Blob([bytes], { type: 'image/webp' }) } : s) })); // older packs hold Blobs
@@ -888,8 +889,14 @@ themed();
 
 // ---------- the right app for this device ----------
 const ua = navigator.userAgent;
-const device = /Android/i.test(ua) ? 'android'
+const touch = navigator.maxTouchPoints > 1, small = Math.min(screen.width, screen.height) < 900;
+const device = /Android/i.test(ua) || /Linux/.test(ua) && touch && small ? 'android' // "Desktop site" on a phone says Linux
   : /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'apple' : 'laptop'; // iPads call themselves Macs
+const WHY = {
+  android: "Websites aren't allowed to look inside your TikTok, so our Android app does this part. Sign in to TikTok in the app, pick your stickers and send them to WhatsApp.",
+  apple: "Websites aren't allowed to look inside your TikTok, and our iPhone app isn't ready yet. You can still make packs from photos, GIFs and videos.",
+};
+if (WHY[device]) $('get-why').textContent = WHY[device];
 for (const part of document.querySelectorAll('[data-device]')) $(part.dataset.device === device ? 'yours' : 'others').append(part);
 // Inside Claude's preview the page can't hand over these files itself.
 if (window.claude) for (const a of document.querySelectorAll('a.button')) {
@@ -903,6 +910,69 @@ $('tiktok').onclick = () => {
 };
 $('linked').hidden = !(inExtension || phoneApp);
 $('get-why').hidden = $('yours').hidden = $('else').hidden = inExtension || !!phoneApp;
+
+// ---------- the "Save stickers" bookmark (see bookmark.js) ----------
+if (!inExtension && !phoneApp && !window.claude && /^http/.test(location.protocol)) {
+  const s = document.createElement('script');
+  s.src = 'bookmark.js';
+  s.onload = () => {
+    const code = `javascript:${encodeURIComponent(`(${globalThis.stickerBookmark})(${JSON.stringify(location.origin + location.pathname)})`)}`;
+    $('bm-link').href = code;
+    $('bm-link').onclick = e => { e.preventDefault(); say('Drag it instead', 'Drag this button up to your bookmarks bar. Press Ctrl+Shift+B, or Cmd+Shift+B on a Mac, if you can\'t see the bar.'); };
+    $('bm-copy').onclick = async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(code); ok = true; } catch {
+        const box = document.createElement('textarea'); // for pages without https
+        box.value = code;
+        $('bm').append(box);
+        box.select();
+        box.setSelectionRange(0, code.length);
+        ok = document.execCommand('copy');
+        box.remove();
+      }
+      $('bm-copy').textContent = ok ? 'Copied' : "That didn't copy";
+      setTimeout(() => { $('bm-copy').textContent = 'Copy the bookmark code'; }, 2500);
+    };
+    for (const p of document.querySelectorAll('[data-bm]')) p.hidden = !p.dataset.bm.split(' ').includes(device);
+    $('bm').open = device === 'apple';
+    $('bm').hidden = false;
+  };
+  document.head.append(s);
+}
+/** The bookmark opens this page in a new tab and hands the stickers over. */
+if (location.hash.startsWith('#from-tiktok=')) {
+  const TIKTOK = 'https://www.tiktok.com', sender = window.opener;
+  let urls = [], done = false;
+  try { urls = JSON.parse(decodeURIComponent(location.hash.slice(13))); } catch { /* none came along */ }
+  history.replaceState(null, '', location.pathname + location.search);
+  urls = (Array.isArray(urls) ? urls : []).slice(0, 30).filter(u => {
+    try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(tiktokcdn[a-z-]*\.com|tiktokv\.(com|us)|ibyteimg\.com|byteimg\.com|ibytedtos\.com|byteoversea\.com|muscdn\.com|tiktok\.com|giphy\.com)$/.test(x.hostname); } catch { return false; }
+  });
+  go('pack');
+  $('count').textContent = 'Getting your stickers from TikTok…';
+  const finish = async (blobs, failed) => {
+    if (done) return;
+    done = true;
+    tray();
+    if (!blobs.length) return say("The stickers didn't come across", 'If the TikTok tab has a Save files button, tap it, then use Add files here. If not, TikTok is stopping them from being copied.');
+    await takeReady(blobs.map((b, i) => new File([b], `sticker ${i + 1}`, { type: b.type })));
+    if (failed && !$('say').open) say('Some are missing', `${failed} couldn't be copied from TikTok.`);
+  };
+  addEventListener('message', e => {
+    if (e.origin !== TIKTOK || e.source !== sender || e.data?.stickerPocket !== 'stickers' || !Array.isArray(e.data.files)) return;
+    if (!e.data.files.length) return; // fetch them below instead
+    finish(e.data.files.slice(0, 30).filter(f => f.data instanceof ArrayBuffer && f.data.byteLength < 2e7 && /^(image|video)\//.test(f.type))
+      .map(f => new Blob([f.data], { type: f.type })), +e.data.failed || 0);
+  });
+  const ask = setInterval(() => { if (done) clearInterval(ask); else sender?.postMessage({ stickerPocket: 'ready' }, TIKTOK); }, 400);
+  setTimeout(async () => {
+    if (done) return;
+    const got = await Promise.all(urls.map(u => fetch(u, { credentials: 'omit' }).then(r => r.ok ? r.blob() : null).catch(() => null)));
+    const good = got.filter(b => b && /^(image|video)\//.test(b.type));
+    clearInterval(ask);
+    finish(good, got.length - good.length);
+  }, 5000);
+}
 if (inExtension) import('./inbox.js').then(m => m.listen(takeReady));
 if (phoneApp) {
   document.body.classList.add('in-app');

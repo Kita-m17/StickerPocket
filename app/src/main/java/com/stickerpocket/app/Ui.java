@@ -218,7 +218,7 @@ final class Ui {
         return bar;
     }
 
-    /** Bottom navigation: My stickers, Add, TikTok. */
+    /** Bottom navigation, the same on every screen: My stickers, Add, TikTok. */
     static View nav(final Activity a, final boolean onTikTok, Runnable add) {
         LinearLayout bar = row(a);
         bar.setBackgroundColor(SURFACE);

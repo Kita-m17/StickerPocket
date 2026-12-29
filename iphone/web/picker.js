@@ -5,12 +5,20 @@ var pocket = (() => {
   const app = m => webkit.messageHandlers.pocket.postMessage(m);
   const found = new Map(), picked = new Set(); // address -> 'image' or 'video'
   const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-  let options = { screen: 0, width: 0, chatOnly: false }, sending = false, page = '';
+  let options = { screen: 0, width: 0, chatOnly: false }, sending = false, page = '', loginWidth = 0;
 
   // ---------- fitting the page ----------
   function fit() {
-    const { screen, width, chatOnly } = options;
+    const { screen, chatOnly } = options;
+    let { width } = options;
     if (width) {
+      // TikTok's login form is narrow, so on a phone zoom in on it: its own page, or the box over another page.
+      const form = [...document.querySelectorAll('#loginContainer,#login-modal,[data-e2e="login-modal"]')].find(e => e.getBoundingClientRect().width > 100);
+      if (screen < 600 && (form || location.pathname.startsWith('/login'))) {
+        const full = width, need = form ? Math.ceil(form.getBoundingClientRect().width) : 0; // never cut the form off
+        width = Math.max(screen, Math.round(full * 0.64), loginWidth);
+        if (innerWidth <= width + 2 && need > width) width = loginWidth = Math.min(need, full);
+      }
       const scale = (screen / width).toFixed(3);
       const want = `width=${width},initial-scale=${scale},minimum-scale=${scale},maximum-scale=4`;
       const metas = [...document.querySelectorAll('meta[name=viewport]')];
@@ -175,7 +183,7 @@ var pocket = (() => {
     if (now !== page) { page = now; if (!sending) { found.clear(); picked.clear(); } }
     const chat = fit();
     if (!isOpen()) scan();
-    options = await app({ type: 'state', count: found.size, chat });
+    options = await app({ type: 'state', count: found.size, chat, messages: now === 'messages' });
     fit();
     place();
   }
