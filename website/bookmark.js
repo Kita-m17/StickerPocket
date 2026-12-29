@@ -1,9 +1,9 @@
 'use strict';
-// The "Save stickers" bookmark. app.js turns this whole function into a bookmark address, so it must not use
-// anything from outside itself. sticker-pocket.user.js uses it too, with extra help from its app (addon). It runs on TikTok's page only when tapped, and reads sticker addresses, not messages.
+// The chooser that opens on TikTok. sticker-pocket.user.js holds a copy of this whole function, so it must not use
+// anything from outside itself. It runs on TikTok's page only when tapped, and reads sticker addresses, not messages.
 globalThis.stickerBookmark = function (site, addon) {
   if (window.stickerPocket) return window.stickerPocket();
-  if (!/(^|\.)tiktok\.com$/.test(location.hostname)) return alert('Open a TikTok chat that has your stickers, then use this bookmark there.');
+  if (!/(^|\.)tiktok\.com$/.test(location.hostname)) return alert('Open a TikTok chat that has your stickers, then try again there.');
   const ROW = '[data-e2e="dm-new-chat-item"],[data-e2e="chat-item"]', home = new URL(site).origin;
   const found = new Map(), picked = new Set();
   let every = false, ready = null, busy = false, pocket = null;

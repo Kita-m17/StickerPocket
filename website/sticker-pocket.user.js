@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Sticker Pocket: Save stickers
 // @namespace    https://kita-m17.github.io/StickerPocket/
-// @version      1.0.0
+// @version      1.1.0
 // @description  Adds a Save stickers button to your TikTok chats and opens the stickers in Sticker Pocket.
 // @match        https://www.tiktok.com/*
 // @match        https://kita-m17.github.io/StickerPocket/website/*
@@ -13,6 +13,12 @@
 // @grant        GM.getValue
 // @grant        GM.deleteValue
 // ==/UserScript==
+//
+// ***  YOU ARE IN THE RIGHT PLACE. There is nothing to copy.  ***
+// ***  1. Tap the menu icon on the left of the address bar.   ***
+// ***  2. Tap Userscripts.                                    ***
+// ***  3. Tap Install.                                        ***
+//
 // For the free Userscripts app on iPhone and iPad. It finds the sticker pictures and videos in the chat you have
 // open. It never reads your messages, name or sign-in, and sends nothing anywhere except your own Sticker Pocket page.
 (() => {
@@ -23,6 +29,7 @@ const make = (tag, props, ...kids) => { const e = Object.assign(document.createE
 
 // ---------- on Sticker Pocket's own page: collect stickers left by the TikTok page ----------
 if (location.hostname !== 'www.tiktok.com') {
+  document.documentElement.dataset.stickerButton = '1.1.0'; // so the page can say the button is installed
   (async () => {
     const box = JSON.parse(await GM.getValue('box', 'null'));
     if (!box) return;
@@ -41,7 +48,7 @@ if (location.hostname !== 'www.tiktok.com') {
 // ---------- on TikTok ----------
 const chooser = function (site, addon) {
   if (window.stickerPocket) return window.stickerPocket();
-  if (!/(^|\.)tiktok\.com$/.test(location.hostname)) return alert('Open a TikTok chat that has your stickers, then use this bookmark there.');
+  if (!/(^|\.)tiktok\.com$/.test(location.hostname)) return alert('Open a TikTok chat that has your stickers, then try again there.');
   const ROW = '[data-e2e="dm-new-chat-item"],[data-e2e="chat-item"]', home = new URL(site).origin;
   const found = new Map(), picked = new Set();
   let every = false, ready = null, busy = false, pocket = null;
@@ -297,7 +304,7 @@ function step() {
     fit({ width, scale: (across / width).toFixed(3), chatOnly });
   }
   const open = !!window.stickerPocketOpen;
-  save.hidden = !chat || open;
+  save.hidden = !messages || phoneSite || open; // even if TikTok renames its chat parts
   only.hidden = !small || open || !(chat || chatOnly);
   only.textContent = chatOnly ? 'All chats' : 'Chat only';
   tip.hidden = !(phoneSite && messages);

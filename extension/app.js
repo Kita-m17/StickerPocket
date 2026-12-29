@@ -913,11 +913,6 @@ const ua = navigator.userAgent;
 const touch = navigator.maxTouchPoints > 1, small = Math.min(screen.width, screen.height) < 900;
 const device = /Android/i.test(ua) || /Linux/.test(ua) && touch && small ? 'android' // "Desktop site" on a phone says Linux
   : /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'apple' : 'laptop'; // iPads call themselves Macs
-const WHY = {
-  android: "Websites aren't allowed to look inside your TikTok, so our Android app does this part. Sign in to TikTok in the app, pick your stickers and send them to WhatsApp.",
-  apple: "Websites aren't allowed to look inside your TikTok, but a free Safari add-on can put a Save stickers button in your TikTok chats. You set it up once.",
-};
-if (WHY[device]) $('get-why').textContent = WHY[device];
 if (device === 'apple' && !globalThis.webkit?.messageHandlers?.pocket) $('export').textContent = 'Save pack';
 for (const part of document.querySelectorAll('[data-device]')) $(part.dataset.device === device ? 'yours' : 'others').append(part);
 // Inside Claude's preview the page can't hand over these files itself.
@@ -931,36 +926,27 @@ $('tiktok').onclick = () => {
   if (phoneApp) phoneApp.postMessage({ type: 'tiktok' }); else open('https://www.tiktok.com/messages', '_blank');
 };
 $('linked').hidden = !(inExtension || phoneApp);
-$('get-why').hidden = $('yours').hidden = $('else').hidden = inExtension || !!phoneApp;
+$('yours').hidden = $('else').hidden = inExtension || !!phoneApp;
 
-// ---------- the "Save stickers" bookmark (see bookmark.js) ----------
-if (!inExtension && !phoneApp && !window.claude && /^http/.test(location.protocol)) {
-  const s = document.createElement('script');
-  s.src = 'bookmark.js';
-  s.onload = () => {
-    const code = `javascript:${encodeURIComponent(`(${globalThis.stickerBookmark})(${JSON.stringify(location.origin + location.pathname)})`)}`;
-    $('bm-link').href = code;
-    $('bm-link').onclick = e => { e.preventDefault(); say('Drag it instead', 'Drag this button up to your bookmarks bar. Press Ctrl+Shift+B, or Cmd+Shift+B on a Mac, if you can\'t see the bar.'); };
-    $('bm-copy').onclick = async () => {
-      let ok = false;
-      try { await navigator.clipboard.writeText(code); ok = true; } catch {
-        const box = document.createElement('textarea'); // for pages without https
-        box.value = code;
-        $('bm').append(box);
-        box.select();
-        box.setSelectionRange(0, code.length);
-        ok = document.execCommand('copy');
-        box.remove();
-      }
-      $('bm-copy').textContent = ok ? 'Copied' : "That didn't copy";
-      setTimeout(() => { $('bm-copy').textContent = 'Copy the bookmark code'; }, 2500);
-    };
-    for (const p of document.querySelectorAll('[data-bm]')) p.hidden = !p.dataset.bm.split(' ').includes(device);
-    $('bm').hidden = false;
+// ---------- iPhone: the button from sticker-pocket.user.js ----------
+if (device === 'apple' && !phoneApp) {
+  const other = /CriOS|FxiOS|EdgiOS|OPT\/|OPiOS|DuckDuckGo|Brave|GSA\/|Instagram|FBAN|FBAV|TikTok|musical_ly/.test(ua);
+  $('wrong-browser').hidden = !other;
+  $('in-safari').hidden = other; // those steps can't work elsewhere
+  $('copy-link').onclick = async () => {
+    const link = location.origin + location.pathname;
+    try { await navigator.clipboard.writeText(link); $('copy-link').textContent = 'Copied. Now open Safari'; }
+    catch { say('Open this in Safari', link); }
   };
-  document.head.append(s);
+  const seen = () => { // the button marks this page when it runs here
+    if (!document.documentElement.dataset.stickerButton) return;
+    $('addon-on').hidden = false;
+    $('setup').open = false;
+  };
+  seen();
+  new MutationObserver(seen).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sticker-button'] });
 }
-/** The bookmark opens this page in a new tab and hands the stickers over. */
+/** The Save stickers button opens this page in a new tab and hands the stickers over. */
 if (location.hash.startsWith('#from-tiktok=')) {
   const TIKTOK = 'https://www.tiktok.com', sender = window.opener;
   let urls = [], done = false;
