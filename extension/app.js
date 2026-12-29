@@ -914,7 +914,14 @@ const touch = navigator.maxTouchPoints > 1, small = Math.min(screen.width, scree
 const device = /Android/i.test(ua) || /Linux/.test(ua) && touch && small ? 'android' // "Desktop site" on a phone says Linux
   : /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'apple' : 'laptop'; // iPads call themselves Macs
 if (device === 'apple' && !globalThis.webkit?.messageHandlers?.pocket) $('export').textContent = 'Save pack';
-for (const part of document.querySelectorAll('[data-device]')) $(part.dataset.device === device ? 'yours' : 'others').append(part);
+function steps(which) {
+  for (const s of document.querySelectorAll('[data-device]')) s.hidden = s.dataset.device !== which;
+  for (const b of document.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', b.dataset.pick === which);
+  $('elsewhere').hidden = which === device;
+  $('elsewhere').textContent = `These steps are for ${{ apple: 'an iPhone or iPad', android: 'an Android phone or tablet', laptop: 'a laptop or desktop' }[which]}. Open this website on that device to follow them.`;
+}
+for (const b of document.querySelectorAll('[data-pick]')) b.onclick = () => steps(b.dataset.pick);
+steps(device);
 // Inside Claude's preview the page can't hand over these files itself.
 if (window.claude) for (const a of document.querySelectorAll('a.button')) {
   a.replaceWith(Object.assign(document.createElement('p'), { className: 'note', textContent: 'The download works on the live website, not in this preview.' }));
@@ -926,7 +933,7 @@ $('tiktok').onclick = () => {
   if (phoneApp) phoneApp.postMessage({ type: 'tiktok' }); else open('https://www.tiktok.com/messages', '_blank');
 };
 $('linked').hidden = !(inExtension || phoneApp);
-$('yours').hidden = $('else').hidden = inExtension || !!phoneApp;
+$('yours').hidden = inExtension || !!phoneApp;
 
 // ---------- iPhone: the button from sticker-pocket.user.js ----------
 if (device === 'apple' && !phoneApp) {

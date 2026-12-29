@@ -215,6 +215,8 @@ dialog .row{margin-top:18px}
 #get ol.steps>li:first-child{border-top:0}ol.steps>li::before{content:counter(n);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:50%;background:var(--go);color:#fff;font-weight:600;line-height:30px;text-align:center}
 #get .steps p{margin:4px 0 0;color:var(--soft);font-size:15px}#get .steps p b{color:var(--ink)}#get .steps a.button{margin:8px 0}#get ul{margin:6px 0 0;padding-inline-start:20px}
 .mi{width:1.5em;height:1.5em;padding:.2em;vertical-align:-.4em;border:1px solid var(--line);border-radius:6px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}#pick button{min-height:56px;padding:6px 4px;line-height:1.25}#pick small{display:block;font-size:12px;color:inherit;opacity:.85}
+#pick [aria-pressed=true]{background:var(--go);border-color:var(--go);color:#fff}#get section>h3{font-size:18px;margin-top:20px}#get h4{margin:20px 0 0;font-size:16px;font-weight:600}#setup>summary{font-size:16px;font-weight:600}
 .box{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px}.box.good{border-color:var(--go)}#get .box p{margin:2px 0 0}#get .box h3{margin:0 0 4px;font-size:16px}.box button{display:block;width:100%;margin-top:8px}
 dialog ol,#get ol{margin:0;padding-inline-start:20px}dialog li,#get li{margin-bottom:8px}
 .pickers{display:grid;gap:8px;margin:0 0 18px;padding:0;border:0}
@@ -232,7 +234,7 @@ progress{width:100%;height:8px;accent-color:var(--go)}
 @media(max-width:820px){#tray .foot button{flex:1 1 0}#tray .foot .note{flex-basis:100%}}
 a.button{display:block;min-height:44px;margin:12px 0;padding:10px 14px;border-radius:8px;background:var(--go);color:#fff;font-weight:500;text-align:center;text-decoration:none}
 #get h3{margin:16px 0 4px;font-size:15px;font-weight:600}#get p{margin:0 0 8px}
-#get section+section{border-top:1px solid var(--line)}
+
 #get details{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#get summary{min-height:32px;cursor:pointer;font-weight:500}
 </style>
 <section id="tray" class="page" aria-label="Your sticker pack" hidden>
@@ -252,10 +254,11 @@ a.button{display:block;min-height:44px;margin:12px 0;padding:10px 14px;border-ra
 </section>
 <section id="get" class="page" aria-labelledby="get-h" hidden><h2 id="get-h">Get stickers from TikTok</h2>
   <div id="linked" hidden><p>Open a chat that has your stickers, press <b>Save stickers</b> and pick the ones you want. They land in My pack.</p><button id="tiktok" class="go">Open TikTok messages</button></div>
-  <div id="yours"></div>
-  <details id="else"><summary>Using a different device?</summary><div id="others"></div></details>
-  <div hidden>
-    <section data-device="android"><h3>On Android, use our app</h3>
+  <div id="yours">
+    <p id="pick-h">Which device are you using?</p>
+    <div id="pick" role="group" aria-labelledby="pick-h"><button data-pick="apple">iPhone or iPad</button><button data-pick="android">Android</button><button data-pick="laptop">Laptop<small>Windows, Mac, Linux</small></button></div>
+    <p id="elsewhere" class="box" hidden></p>
+    <section data-device="android"><h3>Steps for Android phones and tablets</h3><p>You'll use our free app.</p>
       <ol class="steps">
         <li><b>Download the app</b><a class="button go" href="downloads/StickerPocket.apk" download>Download for Android</a></li>
         <li><b>Open the file and tap Install</b><p>If your phone warns you, choose to allow it. It warns about any app that isn't from the Play Store.</p></li>
@@ -263,15 +266,15 @@ a.button{display:block;min-height:44px;margin:12px 0;padding:10px 14px;border-ra
         <li><b>In our app, open the TikTok tab and sign in</b></li>
         <li><b>Open that chat and tap Save stickers</b><p>Pick the ones you want, then tap <b>Add to WhatsApp</b>.</p></li>
       </ol></section>
-    <section data-device="laptop"><h3>On a laptop, add our button to Chrome or Edge</h3>
+    <section data-device="laptop"><h3>Steps for Windows, Mac and Linux</h3><p>You'll add a Save stickers button to Chrome or Edge. The steps are the same on all three.</p>
       <ol class="steps">
-        <li><b>Download the extension</b><a class="button go" href="downloads/sticker-pocket-extension.zip" download>Download</a><p>Then unzip it. Keep the folder, because your browser needs it.</p></li>
+        <li><b>Download the extension</b><a class="button go" href="downloads/sticker-pocket-extension.zip" download>Download</a><p>Then unzip it. Keep the folder, because your browser needs it.</p><ul><li><b>Windows:</b> right-click the file and choose <b>Extract All</b>.</li><li><b>Mac:</b> double-click the file.</li><li><b>Linux:</b> right-click the file and choose <b>Extract</b>.</li></ul></li>
         <li><b>Open your extensions page</b><p>Type <b>chrome://extensions</b> in the address bar. In Edge, type <b>edge://extensions</b>.</p></li>
         <li><b>Turn on Developer mode</b></li>
         <li><b>Click Load unpacked and choose the folder</b></li>
         <li><b>Open your chat on tiktok.com/messages</b><p>Send your stickers to that chat first. Then click <b>Save stickers</b> on the page.</p></li>
       </ol></section>
-    <section data-device="apple">
+    <section data-device="apple"><h3>Steps for iPhone and iPad</h3><p>You'll add a Save stickers button to Safari.</p>
       <div id="wrong-browser" hidden>
         <p>You're not in Safari right now. Pick one:</p>
         <div class="box good"><h3>Best way: use Safari for this part</h3><p>On iPhone, only Safari lets us add a Save stickers button to TikTok. Safari is already on your phone. Its icon is a blue compass.</p>
@@ -288,7 +291,7 @@ a.button{display:block;min-height:44px;margin:12px 0;padding:10px 14px;border-ra
         <li><b>Add our button</b><a class="button go" href="sticker-pocket.user.js">Open the button page</a><p><b>You'll see a page full of code. That's correct, and there's nothing to copy.</b> On that page:</p>
           <ul><li>Tap <svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg> on the left of the address bar.</li><li>Tap <b>Userscripts</b>.</li><li>Tap <b>Install</b>.</li></ul></li>
       </ol></details>
-      <h3>Part 2: Save stickers</h3>
+      <h4>Part 2: Save stickers</h4>
       <ol class="steps">
         <li><b>In TikTok, send your stickers to a chat</b></li>
         <li><b>Open TikTok messages in Safari</b><a class="button go" href="https://www.tiktok.com/messages" target="_blank" rel="noopener">Open TikTok messages</a><p>If the TikTok app opens instead, type <b>tiktok.com/messages</b> in Safari yourself.</p><p>Can't see your chats? Tap <svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>, then <b>Request Desktop Website</b>, and sign in.</p></li>
