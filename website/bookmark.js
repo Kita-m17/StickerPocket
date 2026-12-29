@@ -1,7 +1,7 @@
 'use strict';
 // The "Save stickers" bookmark. app.js turns this whole function into a bookmark address, so it must not use
-// anything from outside itself. It runs on TikTok's page only when tapped, and reads sticker addresses, not messages.
-globalThis.stickerBookmark = function (site) {
+// anything from outside itself. sticker-pocket.user.js uses it too, with extra help from its app (addon). It runs on TikTok's page only when tapped, and reads sticker addresses, not messages.
+globalThis.stickerBookmark = function (site, addon) {
   if (window.stickerPocket) return window.stickerPocket();
   if (!/(^|\.)tiktok\.com$/.test(location.hostname)) return alert('Open a TikTok chat that has your stickers, then use this bookmark there.');
   const ROW = '[data-e2e="dm-new-chat-item"],[data-e2e="chat-item"]', home = new URL(site).origin;
@@ -88,9 +88,11 @@ button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid #dfe2e6;bo
           if (r.ok && b.size && b.size < 2e7 && /^(image|video)\//.test(b.type)) { blob = b; break; }
         } catch { /* try the next way */ }
       }
+      if (!blob && addon) blob = await addon.get(url).catch(() => null);
       if (blob) files.push({ type: blob.type, data: await blob.arrayBuffer() }); else failed++;
     }
     ready = { files, urls, failed };
+    if (addon && files.length) await addon.leave(ready);
     busy = false;
     draw();
   }
@@ -128,12 +130,13 @@ button{font:inherit;min-height:44px;padding:8px 14px;border:1px solid #dfe2e6;bo
   fold.onclick = () => { panel.classList.toggle('small'); fold.textContent = panel.classList.contains('small') ? 'Choose' : 'Scroll chat'; };
   let timer;
   const open = () => {
+    window.stickerPocketOpen = true;
     document.body.append(host);
     clearInterval(timer);
     timer = setInterval(() => { place(); scan(); draw(); }, 1000);
     place(); scan(); draw();
   };
-  shut.onclick = () => { clearInterval(timer); host.remove(); };
+  shut.onclick = () => { clearInterval(timer); host.remove(); window.stickerPocketOpen = false; };
   window.stickerPocket = open;
   open();
 };

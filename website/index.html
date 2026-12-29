@@ -211,7 +211,7 @@ dialog::backdrop{background:#0b0d1166}
 dialog h2{margin:0 0 10px;font-size:18px;font-weight:600;line-height:1.3}
 dialog img{display:block;width:min(100%,260px);margin:0 auto 14px}
 dialog .row{margin-top:18px}
-#get small{color:var(--soft);font-weight:400}#bm ol{margin-top:12px}#bm-copy{width:100%}
+#get small,#yours small{color:var(--soft);font-weight:400}#bm ol{margin-top:12px}#bm-copy{width:100%}
 dialog ol,#get ol{margin:0;padding-inline-start:20px}dialog li,#get li{margin-bottom:8px}
 .pickers{display:grid;gap:8px;margin:0 0 18px;padding:0;border:0}
 .pickers legend{padding:0;margin-bottom:8px;font-weight:500;font-size:14px}
@@ -266,7 +266,14 @@ a.button{display:block;min-height:44px;margin:12px 0;padding:10px 14px;border-ra
     <section data-device="laptop"><h3>Windows, Mac or Linux</h3><p>Use the extension for Chrome or Edge. It saves stickers from your TikTok chats straight to My pack.</p>
       <a class="button go" href="downloads/sticker-pocket-extension.zip" download>Download the extension</a>
       <ol><li>Unzip the file and keep the folder.</li><li>Open <b>chrome://extensions</b> (or <b>edge://extensions</b>) and turn on <b>Developer mode</b>.</li><li>Choose <b>Load unpacked</b> and pick the folder.</li><li>In TikTok, send your stickers to any chat. Open that chat on <b>tiktok.com/messages</b> and press <b>Save stickers</b>.</li></ol></section>
-    <section data-device="apple"><h3>iPhone or iPad</h3><p>Put this website on your home screen and it opens like an app, even offline. Packs you make in Safari don't move across, so do this first.</p>
+    <section data-device="apple"><h3>Save from TikTok on iPhone or iPad <small>(test version)</small></h3>
+      <ol><li>Get the free <a href="https://apps.apple.com/app/userscripts/id1463298887" target="_blank" rel="noopener">Userscripts</a> app from the App Store and open it once.</li>
+      <li>In your iPhone's <b>Settings</b>, find <b>Safari</b> (under <b>Apps</b> on newer iPhones), then <b>Extensions &gt; Userscripts</b>. Turn it on, and allow it for <b>tiktok.com</b> and this website.</li>
+      <li>Open this page in Safari and tap the button below. You'll see a page of code. Open the page menu in the address bar, tap <b>Userscripts</b>, then <b>Install</b>.</li></ol>
+      <a class="button go" href="sticker-pocket.user.js">Add the Save stickers button</a>
+      <ol><li>In the TikTok app, send the stickers you want to any chat.</li><li>In Safari, open <b>tiktok.com/messages</b>, choose <b>Request Desktop Website</b> from the page menu, and sign in.</li><li>Open that chat, scroll past the stickers and tap <b>Save stickers</b>.</li></ol>
+      <p class="note">Userscripts can see the websites you allow it on, so allow only these two. Our button looks for sticker pictures and videos, never your messages or password.</p>
+      <h3>Keep Sticker Pocket on your home screen</h3><p>Put this website on your home screen and it opens like an app, even offline. Stickers saved from TikTok open in Safari, and packs don't move between the two.</p>
       <ol><li>Open this page in Safari.</li><li>Tap <b>Share</b>, then <b>Add to Home Screen</b>.</li></ol>
       </section>
   </div>

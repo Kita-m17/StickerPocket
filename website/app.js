@@ -915,7 +915,7 @@ const device = /Android/i.test(ua) || /Linux/.test(ua) && touch && small ? 'andr
   : /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'apple' : 'laptop'; // iPads call themselves Macs
 const WHY = {
   android: "Websites aren't allowed to look inside your TikTok, so our Android app does this part. Sign in to TikTok in the app, pick your stickers and send them to WhatsApp.",
-  apple: "Websites aren't allowed to look inside your TikTok, and our iPhone app isn't ready yet. You can still make packs from photos, GIFs and videos.",
+  apple: "Websites aren't allowed to look inside your TikTok, but a free Safari add-on can put a Save stickers button in your TikTok chats. You set it up once.",
 };
 if (WHY[device]) $('get-why').textContent = WHY[device];
 if (device === 'apple' && !globalThis.webkit?.messageHandlers?.pocket) $('export').textContent = 'Save pack';
@@ -956,7 +956,6 @@ if (!inExtension && !phoneApp && !window.claude && /^http/.test(location.protoco
       setTimeout(() => { $('bm-copy').textContent = 'Copy the bookmark code'; }, 2500);
     };
     for (const p of document.querySelectorAll('[data-bm]')) p.hidden = !p.dataset.bm.split(' ').includes(device);
-    $('bm').open = device === 'apple';
     $('bm').hidden = false;
   };
   document.head.append(s);
@@ -981,7 +980,8 @@ if (location.hash.startsWith('#from-tiktok=')) {
     if (failed && !$('say').open) say('Some are missing', `${failed} couldn't be copied from TikTok.`);
   };
   addEventListener('message', e => {
-    if (e.origin !== TIKTOK || e.source !== sender || e.data?.stickerPocket !== 'stickers' || !Array.isArray(e.data.files)) return;
+    const mine = e.origin === location.origin && e.source === window; // left by sticker-pocket.user.js
+    if (!mine && (e.origin !== TIKTOK || e.source !== sender) || e.data?.stickerPocket !== 'stickers' || !Array.isArray(e.data.files)) return;
     if (!e.data.files.length) return; // fetch them below instead
     finish(e.data.files.slice(0, 30).filter(f => f.data instanceof ArrayBuffer && f.data.byteLength < 2e7 && /^(image|video)\//.test(f.type))
       .map(f => new Blob([f.data], { type: f.type })), +e.data.failed || 0);
